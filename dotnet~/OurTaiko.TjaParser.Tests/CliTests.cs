@@ -82,6 +82,25 @@ public class CliTests
         Assert.Contains("\"lyrics\":[]", output);
     }
 
+    // The servers read both from inspect, block by block; a block that does not parse has neither.
+    [Fact]
+    public void InspectGivesEachBlocksOffsetAndHashWithoutIt()
+    {
+        string text = "BPM:120\nOFFSET:-1.2345\nCOURSE:Oni\n#START\n1110,\n#END\nCOURSE:Hard\n#START\n1H,\n#END\nCOURSE:Edit\nOFFSET:0\n#START\n1110,\n#END\n";
+        var (code, output, _) = Run(text, "inspect");
+        Assert.Equal(0, code);
+        var blocks = System.Text.Json.Nodes.JsonNode.Parse(output)!["blocks"]!.AsArray();
+        System.Text.Json.Nodes.JsonNode Block(string name) => blocks.Single(b => (string)b!["name"]! == name)!;
+        Assert.Equal(-1.2345, (double)Block("Oni")["offset"]!);
+        Assert.Matches("^v2:[0-9a-f]{64}$", (string)Block("Oni")["hashWithoutOffset"]!);
+        Assert.NotEqual((string)Block("Oni")["hash"]!, (string)Block("Oni")["hashWithoutOffset"]!);
+        Assert.Equal(0, (double)Block("Edit")["offset"]!);
+        Assert.Equal((string)Block("Edit")["hash"]!, (string)Block("Edit")["hashWithoutOffset"]!);
+        Assert.Equal((string)Block("Oni")["hashWithoutOffset"]!, (string)Block("Edit")["hashWithoutOffset"]!);
+        Assert.Null(Block("Hard")["offset"]);
+        Assert.Null(Block("Hard")["hashWithoutOffset"]);
+    }
+
     // The servers score uploaded plays from each block's ShinuchiScoring; a block that does not
     // parse has none.
     [Fact]

@@ -52,7 +52,7 @@ static int Run(string[] args)
             try { info = SongInfo.Read(text); }
             catch (FormatException e) { return Fail(4, e.Message); }
             var hashes = new Dictionary<(Difficulty, string), ChartBlockHash>();
-            foreach (var h in ChartHash.OfFile(text, info)) hashes[(h.Difficulty, h.Side)] = h;
+            foreach (var h in ChartHash.OfFile(text, info, withoutOffset: true)) hashes[(h.Difficulty, h.Side)] = h;
             var report = new Inspection
             {
                 Version = ChartHash.Version, Prefix = ChartHash.Prefix,
@@ -73,6 +73,7 @@ static int Run(string[] args)
                         entry.Hash = h.Hash; entry.Error = h.Error; entry.Warnings = h.Warnings.Count > 0 ? h.Warnings : null;
                         if (h.Chart != null)
                         {
+                            entry.Offset = h.Chart.Offset; entry.HashWithoutOffset = h.HashWithoutOffset;
                             entry.Notes = RouteNotes(h.Chart);
                             var scoring = ShinuchiScoring.Of(h.Chart);
                             entry.Scoring = new Scoring
@@ -220,6 +221,11 @@ sealed class InspectedBlock
     [JsonPropertyName("hasNotes")] public bool HasNotes { get; set; }
     [JsonPropertyName("maker")] public string Maker { get; set; }
     [JsonPropertyName("hash")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Hash { get; set; }
+    // The OFFSET in force for the block, in seconds on the grid of chart times, and the hash the
+    // block would have were it 0: blocks of two files with the same hashWithoutOffset play alike,
+    // their offsets apart against the audio.
+    [JsonPropertyName("offset")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public double? Offset { get; set; }
+    [JsonPropertyName("hashWithoutOffset")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string HashWithoutOffset { get; set; }
     [JsonPropertyName("error")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string Error { get; set; }
     [JsonPropertyName("warnings")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string> Warnings { get; set; }
     [JsonPropertyName("notes")][JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, NoteList> Notes { get; set; }

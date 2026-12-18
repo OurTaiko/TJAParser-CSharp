@@ -539,6 +539,8 @@ Clock16  16 × Measure             十六分
 
 数字用最短往返十进制（InvariantCulture），负零写 `0`，无穷写 `inf`。
 
+**不含 OFFSET 的哈希**（`0.25` 起，`ChartBlockHash.HashWithoutOffset`，CLI `inspect` 每块的 `hashWithoutOffset` 与 `offset`）：把 OFFSET 当作 0 再读一遍该块，对其规范文本求同样的哈希。OFFSET 只把一块的全部时刻整体平移，所以两份文件的同一块这个哈希相同时，它们只相差 OFFSET；服务器据此保留成绩并平移回放的输入时刻。它不是把内容哈希的时刻减回 OFFSET 得到的：时刻在减去 OFFSET 之后才取到格上（5.2），半格处的取整方向随 OFFSET 而变。
+
 **版本规则**：`Runtime/` 中任何改变规范文本的改动（包括改变 `TaikoChart` 中被写入的内容），都要把 `ChartCanonical.Version` 加一，重新钉住 `KnownVectorTests`，并让两站对全部谱面重算。只新增不写入规范文本的字段（如 `RawMs`、`LaneAlphas`）、改警告文字或性能，不升版本。
 
 ---

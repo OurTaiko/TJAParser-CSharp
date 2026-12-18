@@ -38,6 +38,13 @@ namespace OurTaiko
         internal static TaikoChart Parse(string text, IEnumerable<TjaLine> lines, string requestedCourse, string requestedSide)
             => new ChartParser(null).Run(text, lines, requestedCourse, requestedSide);
 
+        // The block as it would be read were its OFFSET 0: every time counted from #START, not
+        // from the audio's start. Offset still says what the file does. Not a chart to play:
+        // ChartHash.WithoutOffset hashes it, to tell a block that only moved against the audio
+        // from one that plays differently.
+        internal static TaikoChart ParseWithoutOffset(string text, IEnumerable<TjaLine> lines, string requestedCourse, string requestedSide)
+            => new ChartParser(null) { WithoutOffset = true }.Run(text, lines, requestedCourse, requestedSide);
+
         // One block with every problem where it is (TjaAnalysis), for an editor. Unlike Parse it
         // does not stop at an error: it notes it, reads on as the error's recovery says, and gives
         // the chart that comes out. Only an unknown side throws, as in Parse; a cancelled read
@@ -353,6 +360,8 @@ namespace OurTaiko
             // The note slot being read in the measure, and how many it has (0, 0 between measures).
             int slot, slotCount;
             double offsetMs;
+            // TjaParser.ParseWithoutOffset: times are read as if OFFSET were 0.
+            internal bool WithoutOffset;
             // The cursor's time: OpenTaiko's dbNowTime, shifted by OFFSET, in seconds on the grid
             // of chart times (TjaTime.OnGrid). OpenTaiko cuts it to a whole millisecond instead.
             double Now => TjaTime.OnGrid(state.RawMs - offsetMs);
@@ -583,7 +592,7 @@ namespace OurTaiko
                     chart.Bpm = 120;
                 }
 
-                offsetMs = TjaTime.Millis(chart.Offset);
+                offsetMs = WithoutOffset ? 0 : TjaTime.Millis(chart.Offset);
                 state = new TimingState { Bpm = chart.Bpm, Mode = startMode };
                 state.ScoreBpm(scoreBpm);
                 chart.NoteLists.Add(common);

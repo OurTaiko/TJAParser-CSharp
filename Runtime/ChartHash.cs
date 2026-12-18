@@ -16,6 +16,9 @@ namespace OurTaiko
         public int Level;
         public bool IsBranching;
         public string Hash, Error;
+        // The hash the block would have were its OFFSET 0 (ChartHash.OfFile with withoutOffset;
+        // null when not asked for, or when the block could not be read). Chart.Offset is the OFFSET.
+        public string HashWithoutOffset;
         // The block as TjaParser read it (null when it could not), for callers that read more
         // from it than the hash.
         public TaikoChart Chart;
@@ -77,12 +80,34 @@ namespace OurTaiko
 
         public static List<ChartBlockHash> OfFile(string text, SongInfo info) => OfFile(text, TjaLines.Read(text ?? "").ToList(), info);
 
-        static List<ChartBlockHash> OfFile(string text, List<TjaLine> lines, SongInfo info)
+        // The same, each block also with the hash it would have were its OFFSET 0
+        // (HashWithoutOffset). OFFSET moves every time of a block by the same amount and changes
+        // nothing else, so two files whose block has the same HashWithoutOffset play that block
+        // alike, Chart.Offset apart against the audio: what was played on one can be moved onto the
+        // other (the servers move a play's recorded inputs so, instead of retiring its score).
+        // A block without OFFSET, or with OFFSET 0, has the two hashes equal. Each block is read
+        // twice, since a time is rounded to the grid after OFFSET is taken off it: moving the
+        // rounded times back would not always give what the other file reads.
+        public static List<ChartBlockHash> OfFile(string text, SongInfo info, bool withoutOffset)
+            => OfFile(text, TjaLines.Read(text ?? "").ToList(), info, withoutOffset);
+
+        static List<ChartBlockHash> OfFile(string text, List<TjaLine> lines, SongInfo info, bool withoutOffset = false)
         {
             var result = new List<ChartBlockHash>(info.Blocks.Count);
-            foreach (var block in info.Blocks) result.Add(OfBlock(text, lines, block));
+            foreach (var block in info.Blocks)
+            {
+                var entry = OfBlock(text, lines, block);
+                if (withoutOffset && entry.Ok) entry.HashWithoutOffset = WithoutOffset(text, lines, block);
+                result.Add(entry);
+            }
             return result;
         }
+
+        // The hash one listed block would have were its OFFSET 0; the block must be one Parse reads.
+        public static string WithoutOffset(string text, TjaBlock block) => WithoutOffset(text, TjaLines.Read(text ?? "").ToList(), block);
+
+        static string WithoutOffset(string text, List<TjaLine> lines, TjaBlock block)
+            => Of(TjaParser.ParseWithoutOffset(text, lines, block.Course, block.Side));
 
         // One listed block, parsed as the game plays it.
         public static ChartBlockHash OfBlock(string text, TjaBlock block) => OfBlock(text, null, block);
