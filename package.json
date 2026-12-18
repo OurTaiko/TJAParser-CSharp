@@ -1,6 +1,6 @@
 {
   "name": "org.ourtaiko.tjaparser",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "displayName": "OurTaiko TJA Parser",
   "description": "The TJA parser and chart model OurTaikoPlay plays by, with the canonical form and content hash of each chart block.",
   "unity": "6000.0",
